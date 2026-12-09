@@ -57,12 +57,12 @@ class DataEncoder(nn.Module):
         self.h_depth = h_depth
         self.gcn_layer1 = GATConv(in_features, h_dim, dropout=dropout)
         self.dropout1 = nn.Dropout(p=dropout)
-        self.gcn_layer2 = GATConv(h_dim, h_dim, dropout=dropout)
-        self.dropout2 = nn.Dropout(p=dropout)
+        # self.gcn_layer2 = GATConv(h_dim, h_dim, dropout=dropout)
+        # self.dropout2 = nn.Dropout(p=dropout)
         ptr_dim = h_dim
         self.loc = torch.nn.Linear(ptr_dim, out_features)
         self.std_lin = nn.Linear(ptr_dim, out_features)
-        # init_max_weights(self)
+        init_max_weights(self)
 
     @abstractmethod
     def compute_l(self, x: torch.Tensor) -> Optional[torch.Tensor]:
@@ -145,12 +145,10 @@ class DataEncoder(nn.Module):
             l = self.compute_l(x)
             ptr = self.normalize(x, l)
 
-        # gcn_ptr = self.bn1(self.gcn_layer1(ptr, graph))
         gcn_ptr = self.gcn_layer1(ptr, graph)
         gcn_ptr = F.leaky_relu(gcn_ptr)
-        # gcn_ptr = self.bn2(self.gcn_layer2(gcn_ptr, graph))
-        gcn_ptr = self.gcn_layer1(ptr, graph)
-        gcn_ptr = F.leaky_relu(gcn_ptr)
+        # gcn_ptr = self.gcn_layer1(ptr, graph)
+        # gcn_ptr = F.leaky_relu(gcn_ptr)
         loc = self.loc(gcn_ptr)
         std = F.softplus(self.std_lin(gcn_ptr)) + EPS
 
