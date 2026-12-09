@@ -9,9 +9,15 @@ Effectively leveraging the interaction relationships and complementary informati
 conda create -n spider python==3.9.13
 conda activate spider
 ```
-1) Install SPIDER
+2) Install SPIDER
 ```bash
-pip install spider
+git clone https://github.com/SuperCrab13/SPIDER-main.git
+```
+3）Installe PyTorch Geometric companion packages
+```bash
+# Example for PyTorch 2.7.0 + CUDA 11.8 
+pip install pyg_lib torch_scatter torch_sparse -f https://data.pyg.org/whl/torch-2.7.0+cu118.htm
+pip install torch_geometric
 ```
 ## Quick Start
 ```bash
