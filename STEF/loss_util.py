@@ -2,9 +2,6 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import numpy as np
-import collections
-from typing import Optional
-
 
 class HSICLoss(nn.Module):
     """
@@ -25,11 +22,9 @@ class HSICLoss(nn.Module):
         """
         """
         batch_size = z1.shape[0]
-        
-        # 中心化矩阵 H = I - 1/n * 1*1^T
+
         H = torch.eye(batch_size, device=z1.device) - 1.0 / batch_size
-        
-        # RBF核矩阵
+
         K = self._rbf_kernel(z1)
         L = self._rbf_kernel(z2)
         
@@ -59,46 +54,26 @@ class RandomFeaturesMMD(nn.Module):
         return torch.norm(fx - fy, p=2) ** 2
 
 
-class Discriminator(nn.Module):
-    r"""
-    Modality discriminator
+class InfoNCELoss(nn.Module):
+    def __init__(self, temperature: float = 0.07, learnable: bool = True):
+        super().__init__()
+        init_val = torch.tensor(1.0 / temperature).log()
+        if learnable:
+            self.logit_scale = nn.Parameter(init_val)
+        else:
+            self.register_buffer("logit_scale", init_val)
 
-    Parameters
-    ----------
-    in_features
-        Input dimensionality
-    out_features
-        Output dimensionality
-    h_depth
-        Hidden layer depth
-    h_dim
-        Hidden layer dimensionality
-    dropout
-        Dropout rate
-    """
+    def forward(self, z1: torch.Tensor, z2: torch.Tensor) -> torch.Tensor:
+        z1 = F.normalize(z1, dim=-1)
+        z2 = F.normalize(z2, dim=-1)
 
-    def __init__(
-            self, in_features: int, out_features: int = 2,
-            h_depth: int = 2, h_dim: Optional[int] = 256,
-            dropout: float = 0.2
-    ) -> None:
-        super(Discriminator, self).__init__()
-        od = collections.OrderedDict()
-        self.h_depth = h_depth
-        ptr_dim = in_features
-        for layer in range(h_depth):
-            od[f"linear_{layer}"] = torch.nn.Linear(ptr_dim, h_dim)
-            od[f"act_{layer}"] = torch.nn.LeakyReLU(negative_slope=0.2)
-            od[f"dropout_{layer}"] = torch.nn.Dropout(p=dropout)
-            ptr_dim = h_dim
-        od["pred"] = torch.nn.Linear(ptr_dim, out_features)
-        self.od = torch.nn.ModuleDict(od)
+        B = z1.size(0)
+        scale = self.logit_scale.exp()          # = 1/tau
 
-    def forward(self, x):
-        ptr = x
-        for layer in range(self.h_depth):
-            ptr = self.od[f"linear_{layer}"](ptr)
-            ptr = self.od[f"act_{layer}"](ptr)
-            ptr = self.od[f"dropout_{layer}"](ptr)
-        pred = self.od['pred'](ptr)
-        return pred
+        logits = z1 @ z2.t() * scale
+
+        labels = torch.arange(B, device=z1.device)
+
+        loss_12 = F.cross_entropy(logits, labels)
+        loss_21 = F.cross_entropy(logits.t(), labels)
+        return 0.5 * (loss_12 + loss_21)
