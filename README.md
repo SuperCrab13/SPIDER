@@ -14,7 +14,7 @@ conda activate spider
 git clone https://github.com/SuperCrab13/SPIDER-main.git
 ```
 
-3）Installe PyTorch Geometric companion packages
+3) Installe PyTorch Geometric companion packages
 ```bash
 # Example for PyTorch 2.7.0 + CUDA 11.8 
 pip install pyg_lib torch_scatter torch_sparse -f https://data.pyg.org/whl/torch-2.7.0+cu118.htm
