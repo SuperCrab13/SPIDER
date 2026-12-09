@@ -100,6 +100,8 @@ class STEF(nn.Module):
                 h_depth=h_depth, dropout=dropout
             )
             self.sh_u2x[k] = _DECODER_MAP[modality["prob_model"]](out_features=len(modality['linked_features']))
+            self.cross_u[k] = Cross_Module(input_dim=latent_dim, output_dim=latent_dim)
+            self.cross_u2x[k] = _DECODER_MAP[modality["prob_model"]](out_features=len(modality['linked_features']))
         # specific module
         self.unlinked_idx, self.sp_x2u, self.sp_u2x = {}, {}, {}
         for k, modality in modalities.items():
@@ -128,7 +130,7 @@ class STEF(nn.Module):
                                                              nn.ModuleDict(self.sh_u2x), nn.ModuleDict(self.sh_x2u)
         self.device = 'cuda' if torch.cuda.is_available() else 'cpu'
         self.HSIC_reg = HSICLoss()
-        self.align_reg = Discriminator(in_features=latent_dim)
+        self.align_reg = InfoNCELoss()
 
     def relocate(self):
         self.sp_u2x, self.sp_x2u, self.sh_u2x, self.sh_x2u = self.sp_u2x.to(self.device), self.sp_x2u.to(self.device), \
