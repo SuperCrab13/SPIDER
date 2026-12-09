@@ -8,8 +8,6 @@ from .data_utils import form_graph_data, form_adatas
 import scanpy as sc
 from .utils import normalize_edges
 import pandas as pd
-import itertools
-
 
 class Trainer:
     def __init__(self, net: STEF, train_args: Mapping, adatas: List[sc.AnnData], graph, vertices, modalities: Mapping, spatial_graph, spatial_graph_norm, spatial_neg_graph):
@@ -24,29 +22,10 @@ class Trainer:
         self.modalities = train_args['modality_config']
         self.modality_keys = tuple(self.net.idx.keys())
         if self.train_args['optim'] == 'RMSprop':
-            self.vae_opt = torch.optim.RMSprop(lr=self.train_args['lr'],
-                                               params=itertools.chain(self.net.sh_u2x.parameters(),
-                                                                      self.net.sh_x2u.parameters(),
-                                                                      self.net.decoder.parameters(),
-                                                                      self.net.g2v.parameters(),
-                                                                      self.net.v2g.parameters(),
-                                                                      self.net.HSIC_reg.parameters()
-                                                                      ),
-                                               weight_decay=1e-5)
-            self.dsc_opt = torch.optim.RMSprop(lr=self.train_args['lr'], params=self.net.align_reg.parameters(),
+            self.vae_opt = torch.optim.RMSprop(lr=self.train_args['lr'], params=self.net.parameters(),
                                                weight_decay=1e-5)
         elif self.train_args['optim'] == 'Adam':
-            self.vae_opt = torch.optim.Adam(lr=self.train_args['lr'],
-                                            params=itertools.chain(self.net.sh_u2x.parameters(),
-                                                                   self.net.sh_x2u.parameters(),
-                                                                   self.net.decoder.parameters(),
-                                                                   self.net.g2v.parameters(),
-                                                                   self.net.v2g.parameters(),
-                                                                   self.net.HSIC_reg.parameters()
-                                                                   ),
-                                            weight_decay=1e-5)
-            self.dsc_opt = torch.optim.Adam(lr=self.train_args['lr'], params=self.net.align_reg.parameters(),
-                                            weight_decay=1e-5)
+            self.vae_opt = torch.optim.Adam(lr=self.train_args['lr'], params=self.net.parameters(), weight_decay=1e-5)
         else:
             raise NotImplementedError
         # self.sche = torch.optim.lr_scheduler.ReduceLROnPlateau(self.vae_opt, patience=self.train_args['patience'])
@@ -115,7 +94,7 @@ class Trainer:
         shared_mask = torch.randperm(shape, generator=generator, device=device)[:mask_size]
         return {k: shared_mask for k in self.modality_keys}
 
-    def get_losses(self, epoch: int, data, dsc_only=False):
+    def get_losses(self, epoch: int, data):
         x, xrep, graph, graph_norm, neg_graph, eidx, ewt, esgn, enorm = data
         l = {k: x[k].sum(dim=1, keepdim=True) for k in self.modality_keys}
 
@@ -202,9 +181,11 @@ class Trainer:
             
         spatial_nll = sum(spatial_nll.values())
         reg = sum(self.net.HSIC_reg(linked_usamp[k], unlinked_usamp[k]) for k in self.modality_keys)/2
-        mmd = self.net.align_reg(linked_usamp['rna'], linked_usamp['epg'])
+        align_loss = self.net.align_reg(linked_usamp['rna'], linked_usamp['epg'])
         
-        sum_loss = self.train_args['lam_spatial']*spatial_nll + self.train_args['lam_share']*linked_elbo + self.train_args['lam_graph']*g_elbo + self.train_args['lam_private']*unlinked_elbo + self.train_args['lam_data']*elbo + self.train_args['lam_hsic']*reg + mmd
+        sum_loss = self.train_args['lam_spatial']*spatial_nll + self.train_args['lam_share']*linked_elbo + \
+                   self.train_args['lam_graph']*g_elbo + self.train_args['lam_private']*unlinked_elbo + \
+                   self.train_args['lam_data']*elbo + self.train_args['lam_hsic']*reg + self.train_args['lam_align']*align_loss
         
         losses = {'spatial_nll': spatial_nll, 'linked_elbo': linked_elbo,
                   'unlinked_elbo': unlinked_elbo, 'g_elbo': g_elbo, 'sum_loss': sum_loss,
@@ -215,11 +196,6 @@ class Trainer:
             self, epoch: int, data
     ):  # pragma: no cover
         self.net.train()
-
-        losses = self.get_losses(epoch, data, dsc_only=True)
-        self.net.zero_grad(set_to_none=True)
-        losses["sum_loss"].backward()
-        self.dsc_opt.step()
 
         losses = self.get_losses(epoch, data)
         self.net.zero_grad(set_to_none=True)
