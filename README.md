@@ -16,7 +16,7 @@ git clone https://github.com/SuperCrab13/SPIDER.git
 3) Install PyTorch Geometric companion packages
 ```bash
 # Example for PyTorch 2.7.0 + CUDA 11.8 
-pip install pyg_lib torch_scatter torch_sparse -f https://data.pyg.org/whl/torch-2.7.0+cu118.htm
+pip install pyg_lib torch_scatter torch_sparse -f https://data.pyg.org/whl/torch-2.7.0+cu118.html
 pip install torch_geometric
 ```
 ## Quick Start
