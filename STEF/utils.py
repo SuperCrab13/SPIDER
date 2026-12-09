@@ -10,6 +10,7 @@ import numpy as np
 import anndata
 import sklearn.preprocessing
 from typing import Optional
+import os
 
 RandomState = Optional[Union[np.random.RandomState, int]]
 
@@ -369,3 +370,17 @@ def lsi(
     X_lsi /= X_lsi.std(axis=1, ddof=1, keepdims=True)
     # adata.obsm["X_lsi"] = X_lsi
     adata.obsm["X_lsi"] = X_lsi[:, 1:]
+
+
+def seed_torch(seed=2, device='cuda'):
+    import random
+    random.seed(seed)
+    os.environ['PYTHONHASHSEED'] = str(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    if device == 'cuda':
+        torch.cuda.manual_seed(seed)
+        torch.cuda.manual_seed_all(seed)  # if you are using multi-GPU.
+
+    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.deterministic = True
