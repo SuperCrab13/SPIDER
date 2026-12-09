@@ -7,7 +7,7 @@ Effectively leveraging the interaction relationships and complementary informati
 python run_MISAR-seq.py
 ```
 ## Data
-All datasets used in this project are publicly available:  
+Preprocessed datasets used in this project are publicly available:  
 [https://zenodo.org/records/16436314 ](https://zenodo.org/records/25010332) 
 
 ## License
