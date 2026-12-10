@@ -11,6 +11,8 @@ conda activate spider
 2) Install SPIDER
 ```bash
 git clone https://github.com/SuperCrab13/SPIDER.git
+cd SPIDER
+‌pip install -r requirements.txt‌
 ```
 
 3) Install PyTorch Geometric companion packages
