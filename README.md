@@ -30,4 +30,4 @@ Preprocessed datasets used in this project are publicly available:
 [https://zenodo.org/records/16436314 ](https://zenodo.org/records/25010332) 
 
 ## License
-This project is licensed under the MIT License.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
