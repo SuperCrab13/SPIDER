@@ -12,7 +12,7 @@ conda activate spider
 ```bash
 git clone https://github.com/SuperCrab13/SPIDER.git
 cd SPIDER
-‌pip install -r requirements.txt‌
+‌pip install -r requirements.txt
 ```
 
 3) Install PyTorch Geometric companion packages
